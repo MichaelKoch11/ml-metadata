@@ -30,7 +30,8 @@ from setuptools.dist import Distribution
 from distutils.command import build
 
 _IS_PY311 = sys.version_info >= (3, 11)
-
+#env = os.environ.copy()
+#env['PYTHON_BIN_PATH'] = os.path.expanduser('~/mlmd_venv/bin/python3')
 
 class _BuildCommand(build.build):
   """Build everything that is needed to install.
@@ -105,11 +106,44 @@ class _BazelBuildCommand(setuptools.Command):
             os.environ['ICONV_LIBRARIES'])
 
   def run(self):
+    env = os.environ.copy()
+    env['PYTHON_BIN_PATH'] = sys.executable
+    env['PYTHON_LIB_PATH'] = next(p for p in sys.path if "site-packages" in p)
+
+
+    env['PATH'] = '/usr/bin:' + env['PATH']
     subprocess.check_call(
         [self._bazel_cmd, 'run',
          '--compilation_mode', 'opt',
          '--define', 'grpc_no_ares=true',
          '--verbose_failures',
+         ## Added
+         '--define=protobuf=source',
+         '--host_force_python=PY3',
+          '--action_env=PYTHON_BIN_PATH=' + sys.executable,
+         '--action_env=PYTHON_LIB_PATH=' + env['PYTHON_LIB_PATH'],
+         '--python_path=' + sys.executable,
+         '--copt=-Wno-error=pedantic',
+         '--host_copt=-Wno-error=pedantic',
+         '--copt=-Wno-gnu-offsetof-extensions',
+         '--host_copt=-Wno-gnu-offsetof-extensions',
+         '--action_env=CFLAGS=-Wno-error=pedantic -Wno-gnu-offsetof-extensions',
+         '--action_env=CXXFLAGS=-Wno-error=pedantic -Wno-gnu-offsetof-extensions',
+
+         '--cxxopt=-std=c++17',
+         
+         '--host_cxxopt=-std=c++17',
+  
+         '--copt=-pthread',
+         '--host_copt=-pthread',
+         '--cxxopt=-pthread',
+         '--host_cxxopt=-pthread',
+         '--features=-modules',
+         '--features=-module_maps',
+          "--copt=-D_GNU_SOURCE ",
+          "--linkopt=-pthread",
+ 
+         #old
          *self._additional_build_options,
          '//ml_metadata:move_generated_files'],
         # Bazel should be invoked in a directory containing bazel WORKSPACE

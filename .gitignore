@@ -177,3 +177,4 @@ cython_debug/
 
 # Bazel build files
 bazel-*
+/bazel_bin_copy
